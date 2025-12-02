@@ -20,8 +20,8 @@ musics = session.execute(select(Music).order_by(Music.id)).scalars().all()
 musicRows: List[List] = [m.to_row() for m in musics]
 musicHeaders = musics[0].get_row_headers()
 
-print('Writing sheet...')
-musicSheet = masterSpread.worksheet('Raw')
+print("Writing sheet...")
+musicSheet = masterSpread.worksheet("Raw")
 musicSheet.clear()
-musicSheet.update([musicHeaders], 'A1')
-musicSheet.update(musicRows, 'A2')
+musicSheet.update([musicHeaders], "A1")
+musicSheet.update(musicRows, "A2")
