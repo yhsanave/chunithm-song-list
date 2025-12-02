@@ -103,7 +103,7 @@ def populate_from_xml(path: str) -> None:
 
 
 if __name__ == "__main__":
-    engine = create_engine("sqlite:///db.sqlite")
+    engine = create_engine(config.DATABASE_STRING)
     Base.metadata.drop_all(
         engine,
         [

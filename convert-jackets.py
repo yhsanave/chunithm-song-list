@@ -15,5 +15,5 @@ session = Session()
 musics = session.execute(select(Music)).scalars().all()
 for m in track(musics):
     img = Image.open(m.jacketFile)
-    img.resize((100, 100))
+    img = img.resize((50, 50))
     img.save(os.path.join("jackets", f"{m.id}.png"), "png")

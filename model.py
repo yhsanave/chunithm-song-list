@@ -1,7 +1,18 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+import pykakasi
 
+import config
+
+kakasi = pykakasi.kakasi()
+kakasi.setMode("H","a") # Hiragana to ascii, default: no conversion
+kakasi.setMode("K","a") # Katakana to ascii, default: no conversion
+kakasi.setMode("J","a") # Japanese to ascii, default: no conversion
+kakasi.setMode("r","Hepburn") # default: use Hepburn Roman tabl
+kakasi.setMode("s", True) # add space, default: no separator
+kakasi.setMode("C", True) # capitalize, default: no capitalize
+conv = kakasi.getConverter()
 
 class Base(DeclarativeBase):
     pass
@@ -70,3 +81,42 @@ class Music(Base):
     releaseTag: Mapped["ReleaseTag"] = relationship()
 
     difficulties: Mapped[List["Difficulty"]] = relationship()
+
+    def get_jacket_url(self) -> str:
+        return f'{config.GITHUB_BASE_URL}jackets/{self.id}.png'
+    
+    def get_difficulties(self) -> Dict:
+        levels = {
+            d.difficultyType.data: f'{d.level}.{d.levelDecimal}' for d in self.difficulties}
+
+        # Default to empty strings for missing difficulties
+        levels = {
+            'BASIC': levels.get('BASIC', ''),
+            'ADVANCED': levels.get('ADVANCED', ''),
+            'EXPERT': levels.get('EXPERT', ''),
+            'MASTER': levels.get('MASTER', ''),
+            'ULTIMA': levels.get('ULTIMA', ''),
+            'WORLD\'S END': levels.get('WORLD\'S END', '')
+        }
+
+        return levels
+    
+    def asdict(self) -> Dict:
+        return {
+            "ID": self.id,
+            "JacketURL": self.get_jacket_url(),
+            "Name": self.name,
+            "NameRomanized": conv.do(self.name),
+            "Artist": self.artist,
+            "ArtistRomanized": conv.do(self.artist),
+            "ReleaseDate": self.releaseDate,
+            "ReleaseTag": self.releaseTag.name,
+            "Genres": ', '.join([g.name for g in self.genres]),
+            **self.get_difficulties()
+        }
+
+    def to_row(self) -> List:
+        return list(self.asdict().values())
+    
+    def get_row_headers(self) -> List[str]:
+        return list(self.asdict().keys())
